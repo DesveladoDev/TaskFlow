@@ -1,0 +1,246 @@
+openapi: 3.0.3
+info:
+  title: TaskFlow API
+  description: API RESTful para gestión de tareas colaborativas
+  version: 1.0.0
+servers:
+  - url: http://localhost:8000
+    description: Servidor local
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    User:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        email:
+          type: string
+        token:
+          type: string
+          nullable: true
+    Task:
+      type: object
+      properties:
+        id:
+          type: integer
+        user_id:
+          type: integer
+        title:
+          type: string
+        description:
+          type: string
+        status:
+          type: string
+          enum: [pending, in_progress, done]
+        due_date:
+          type: string
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+paths:
+  /register:
+    post:
+      summary: Registro de usuario
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  example: "Alberto"
+                email:
+                  type: string
+                  example: "alberto@test.com"
+                password:
+                  type: string
+                  example: "123456"
+              required:
+                - name
+                - email
+                - password
+      responses:
+        '201':
+          description: Usuario registrado
+        '400':
+          description: Datos inválidos
+
+  /login:
+    post:
+      summary: Login de usuario
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                  example: "alberto@test.com"
+                password:
+                  type: string
+                  example: "123456"
+              required:
+                - email
+                - password
+      responses:
+        '200':
+          description: Token de acceso
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  token:
+                    type: string
+                    example: "a1b2c3d4e5f6..."
+        '401':
+          description: Credenciales incorrectas
+
+  /tasks:
+    get:
+      summary: Listar tareas del usuario autenticado
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [pending, in_progress, done]
+          description: Filtrar por estado
+      responses:
+        '200':
+          description: Lista de tareas
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Task'
+
+    post:
+      summary: Crear nueva tarea
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                  example: "Aprender PHP"
+                description:
+                  type: string
+                  example: "Repasar OOP y PHPUnit"
+                status:
+                  type: string
+                  enum: [pending, in_progress, done]
+                  example: "pending"
+                due_date:
+                  type: string
+                  format: date-time
+                  example: "2025-12-31T23:59:59"
+              required:
+                - title
+                - status
+      responses:
+        '201':
+          description: Tarea creada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+
+  /tasks/{id}:
+    get:
+      summary: Ver detalle de una tarea
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+          description: ID de la tarea
+      responses:
+        '200':
+          description: Detalle de la tarea
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+        '404':
+          description: Tarea no encontrada
+
+    put:
+      summary: Actualizar tarea
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+          description: ID de la tarea
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                  example: "Aprender PHP 8"
+                description:
+                  type: string
+                  example: "Actualizar conocimientos en OOP y PHPUnit"
+                status:
+                  type: string
+                  enum: [pending, in_progress, done]
+                  example: "in_progress"
+                due_date:
+                  type: string
+                  format: date-time
+                  example: "2025-12-31T23:59:59"
+      responses:
+        '200':
+          description: Tarea actualizada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+        '404':
+          description: Tarea no encontrada
+
+    delete:
+      summary: Eliminar tarea
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+          description: ID de la tarea
+      responses:
+        '204':
+          description: Tarea eliminada
